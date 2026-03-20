@@ -16,6 +16,7 @@ class ClassifyRequest(BaseModel):
 class ClassifyResponse(BaseModel):
     department: str
     priority: str
+    suggested_officer: str
     reason: str
 
 

@@ -16,11 +16,22 @@ DEPARTMENTS = [
     "Taxation & Revenue",
 ]
 
+OFFICERS = [
+    "Officer Sharma",
+    "Officer Patel",
+    "Officer Gupta",
+    "Officer Reddy",
+    "Officer Khan",
+]
+
 CLASSIFY_PROMPT = """You are an AI assistant for Jansevak, a smart governance platform.
-Your task is to classify citizen complaints into the appropriate department and suggest a priority level.
+Your task is to classify citizen complaints, suggest a priority level, and recommend an officer.
 
 Available departments:
 {departments}
+
+Available officers:
+{officers}
 
 Priority levels: low, medium, high
 
@@ -28,6 +39,7 @@ Given the complaint, respond with ONLY a valid JSON object like:
 {{
   "department": "<department name from the list>",
   "priority": "<low|medium|high>",
+  "suggested_officer": "<officer name from the list>",
   "reason": "<brief one-line explanation>"
 }}
 
@@ -51,7 +63,8 @@ class AIAgent:
     async def classify_complaint(self, title: str, description: str) -> dict:
         self._check_client()
         dept_list = "\n".join(f"- {d}" for d in DEPARTMENTS)
-        prompt = CLASSIFY_PROMPT.format(departments=dept_list)
+        officer_list = "\n".join(f"- {o}" for o in OFFICERS)
+        prompt = CLASSIFY_PROMPT.format(departments=dept_list, officers=officer_list)
         user_message = f"Complaint Title: {title}\nDescription: {description}"
 
         response = await self.client.chat.completions.create(

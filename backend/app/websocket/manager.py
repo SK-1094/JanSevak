@@ -41,6 +41,10 @@ class ConnectionManager:
         if tasks:
             await asyncio.gather(*tasks, return_exceptions=True)
 
+    async def broadcast_event(self, event_type: str, data: dict):
+        message = json.dumps({"event": event_type, "data": data})
+        await self.broadcast(message)
+
     def get_connected_users(self) -> List[int]:
         return list(self.active_connections.keys())
 

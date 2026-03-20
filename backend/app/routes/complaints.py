@@ -11,6 +11,7 @@ from app.core.dependencies import get_current_user, require_officer_or_admin
 from app.services.complaint_service import ComplaintService
 from app.services.cache_service import CacheService
 import json
+from app.websocket.manager import manager
 
 router = APIRouter(prefix="/complaints", tags=["Complaints"])
 
@@ -94,6 +95,14 @@ async def create_complaint(
 ):
     service = ComplaintService(db)
     complaint = await service.create(payload, current_user)
+    # Broadcast event
+    await manager.broadcast_event("new_complaint", {
+        "id": complaint.id,
+        "title": complaint.title,
+        "status": complaint.status.value,
+        "priority": complaint.priority.value,
+        "creator": current_user.full_name
+    })
     return ComplaintOut.model_validate(complaint)
 
 
@@ -132,6 +141,14 @@ async def update_complaint(
 ):
     service = ComplaintService(db)
     complaint = await service.update(complaint_id, payload, current_user)
+    # Broadcast event
+    event_type = "status_updated" if payload.status else "complaint_updated"
+    await manager.broadcast_event(event_type, {
+        "id": complaint.id,
+        "status": complaint.status.value,
+        "priority": complaint.priority.value,
+        "assignee": complaint.assignee.full_name if complaint.assignee else None
+    })
     return ComplaintOut.model_validate(complaint)
 
 
@@ -146,5 +163,7 @@ async def delete_complaint(
     if not complaint:
         raise HTTPException(status_code=404, detail="Complaint not found")
     await db.delete(complaint)
+    # Broadcast event
+    await manager.broadcast_event("complaint_deleted", {"id": complaint_id})
     cache_service = CacheService()
     await cache_service.invalidate_pattern("complaints:*")
